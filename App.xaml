@@ -19,8 +19,6 @@
                     <SolidColorBrush x:Key="AccentSoftBrush" Color="#E8F1FD" />
                     <SolidColorBrush x:Key="BadgeBackgroundBrush" Color="#F1EEF3" />
                     <SolidColorBrush x:Key="DividerBrush" Color="#EEEAF0" />
-                    <SolidColorBrush x:Key="IconSurfaceStart" Color="#2F86F6" />
-                    <SolidColorBrush x:Key="IconSurfaceEnd" Color="#1463C7" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
                     <SolidColorBrush x:Key="PageBackgroundBrush" Color="#17151C" />
@@ -33,8 +31,6 @@
                     <SolidColorBrush x:Key="AccentSoftBrush" Color="#263D5D" />
                     <SolidColorBrush x:Key="BadgeBackgroundBrush" Color="#2E2B36" />
                     <SolidColorBrush x:Key="DividerBrush" Color="#34303C" />
-                    <SolidColorBrush x:Key="IconSurfaceStart" Color="#3F8FF8" />
-                    <SolidColorBrush x:Key="IconSurfaceEnd" Color="#1B5FB5" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
 

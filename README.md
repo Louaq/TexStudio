@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="Assets/logo.png" alt="TexStudio OCR logo" width="96" />
+</p>
+
 # TexStudio OCR
 
 这是 TexStudio OCR 的 **WinUI 3 + C#** 版本，由原 Electron + React + TypeScript 版本重写而来。旧 TypeScript/Electron 源码已删除，本目录即当前项目唯一源码。
@@ -18,13 +22,12 @@
 | 托盘与窗口置顶 | `Services/TrayService.cs`（原生 Win32 Shell_NotifyIcon）+ `MainWindow` |
 | 备份/精简备份/恢复/缓存/重置/打开数据与日志目录 | `Services/DataService.cs` + `MainWindow` |
 | 检查更新、下载更新、启动安装 | `Services/UpdateService.cs`（GitHub Releases API，仓库 Louaq/TexStudio；仅匹配含 WinUI 发布记录/资产的 Release，下载时弹窗显示进度，无更新时弹窗提示当前版本） |
-| 关于页 | `Pages/AboutPage.xaml(.cs)` |
 | 临时文件清理（`simpletex-*`、`screenshot-*`） | 退出应用、重置数据、设置页清除缓存时清理 |
 | 配置兼容旧版 | 读取 `%APPDATA%\TexStudio\config.json`；旧配置中已移除的侧边栏动作项会被自动过滤 |
 
 ## 界面行为
 
-- 左侧导航栏只保留：**主页、历史记录、设置、关于**；
+- 左侧导航栏只保留：**主页、历史记录、设置**；
 - 主页顶部保留：**上传图片、截图识别、复制 LaTeX、导出图片**；
 - 已移除底部状态栏和底部浮动提示，不再显示常驻状态文字；
 - 需要用户感知的结果（API 保存/清除、检查更新、缺少 API 密钥提示、确认删除/清空/重置等）使用 MessageBox 风格的 `ContentDialog` 弹窗提示；
@@ -51,8 +54,9 @@
 │  ├─ DataService.cs           备份/恢复/缓存/重置
 │  ├─ UpdateService.cs         GitHub Releases 检查与下载
 │  └─ Logger.cs                文件日志（%APPDATA%\TexStudio\logs\app.log）
-├─ Pages/HomePage / HistoryPage / SettingsPage / AboutPage
+├─ Pages/HomePage / HistoryPage / SettingsPage
 ├─ Assets/web/formula.html     MathJax 页面（本地优先，失败回退 CDN）
+├─ Assets/logo.svg|png|ico     透明背景应用 Logo（窗口/托盘/安装包图标）
 └─ publish/                    已发布的自包含 win-x64 目录
 ```
 

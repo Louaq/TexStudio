@@ -38,7 +38,6 @@ public sealed partial class MainWindow : Window
     private readonly HomePage _homePage;
     private readonly HistoryPage _historyPage;
     private readonly SettingsPage _settingsPage;
-    private readonly AboutPage _aboutPage;
     private bool _screenshotBusy;
     private TrayService? _tray;
     private CancellationTokenSource? _ocrCts;
@@ -64,11 +63,13 @@ public sealed partial class MainWindow : Window
         _homePage = new HomePage(this);
         _historyPage = new HistoryPage(this);
         _settingsPage = new SettingsPage(this);
-        _aboutPage = new AboutPage(this);
 
         try
         {
             AppWindow.Resize(new SizeInt32(1051, 688));
+            var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "logo.ico");
+            if (File.Exists(iconPath))
+                AppWindow.SetIcon(iconPath);
         }
         catch (Exception ex)
         {
@@ -258,8 +259,7 @@ public sealed partial class MainWindow : Window
         {
             case "home":
             case "history":
-            case "settings":
-            case "about": ShowView(id); break;
+            case "settings": ShowView(id); break;
         }
     }
 
@@ -276,9 +276,6 @@ public sealed partial class MainWindow : Window
             case "settings":
                 _settingsPage.LoadFromSettings();
                 PageHost.Content = _settingsPage;
-                break;
-            case "about":
-                PageHost.Content = _aboutPage;
                 break;
             default:
                 PageHost.Content = _homePage;

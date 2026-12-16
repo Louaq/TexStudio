@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Runtime.InteropServices;
 
 namespace TexStudio.Services;
@@ -28,6 +29,8 @@ public sealed class TrayService : IDisposable
     private const int CmdCapture = 1002;
     private const int CmdExit = 1003;
     private const uint IdiApplication = 32512;
+    private const uint ImageIcon = 1;
+    private const uint LrLoadFromFile = 0x00000010;
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct NOTIFYICONDATA
@@ -68,6 +71,10 @@ public sealed class TrayService : IDisposable
     private static extern bool Shell_NotifyIcon(int dwMessage, ref NOTIFYICONDATA lpData);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern IntPtr LoadIcon(IntPtr hInstance, IntPtr lpIconName);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr LoadImage(IntPtr hInst, string name, uint type, int cx, int cy, uint fuLoad);
+    [DllImport("user32.dll")]
+    private static extern bool DestroyIcon(IntPtr hIcon);
     [DllImport("user32.dll")]
     private static extern IntPtr CreatePopupMenu();
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
@@ -85,6 +92,7 @@ public sealed class TrayService : IDisposable
 
     private readonly IntPtr _hwnd;
     private readonly IntPtr _hIcon;
+    private readonly bool _ownsIcon;
     private readonly SubclassProc _proc;
     private NOTIFYICONDATA _data;
     private string _captureShortcut;
@@ -100,7 +108,16 @@ public sealed class TrayService : IDisposable
     {
         _hwnd = hwnd;
         _captureShortcut = captureShortcut;
-        _hIcon = LoadIcon(IntPtr.Zero, new IntPtr(IdiApplication));
+        var logo = IntPtr.Zero;
+        try
+        {
+            var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "logo.ico");
+            if (File.Exists(iconPath))
+                logo = LoadImage(IntPtr.Zero, iconPath, ImageIcon, 16, 16, LrLoadFromFile);
+        }
+        catch { }
+        _ownsIcon = logo != IntPtr.Zero;
+        _hIcon = logo != IntPtr.Zero ? logo : LoadIcon(IntPtr.Zero, new IntPtr(IdiApplication));
         _proc = SubclassCallback;
         SetWindowSubclass(_hwnd, _proc, new UIntPtr(2), IntPtr.Zero);
         _data = CreateData();
@@ -187,6 +204,10 @@ public sealed class TrayService : IDisposable
         _disposed = true;
         var data = CreateData();
         Shell_NotifyIcon(NimDelete, ref data);
+        if (_ownsIcon && _hIcon != IntPtr.Zero)
+        {
+            try { DestroyIcon(_hIcon); } catch { }
+        }
         try { RemoveWindowSubclass(_hwnd, _proc, new UIntPtr(2)); } catch { }
     }
 }

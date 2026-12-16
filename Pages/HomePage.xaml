@@ -16,16 +16,8 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <Border Width="46" Height="46" CornerRadius="10" VerticalAlignment="Center">
-                <Border.Background>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                        <GradientStop Color="#2F86F6" Offset="0" />
-                        <GradientStop Color="#1463C7" Offset="1" />
-                    </LinearGradientBrush>
-                </Border.Background>
-                <TextBlock Text="TeX" FontSize="15" FontWeight="Bold" Foreground="White"
-                           HorizontalAlignment="Center" VerticalAlignment="Center" />
-            </Border>
+            <Image Width="46" Height="46" Source="ms-appx:///Assets/icon.png"
+                   Stretch="Uniform" VerticalAlignment="Center" />
             <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
                 <TextBlock Text="TexStudio OCR" FontSize="24" FontWeight="SemiBold"
                            Foreground="{ThemeResource PrimaryTextBrush}" />

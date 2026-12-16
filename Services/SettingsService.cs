@@ -79,7 +79,7 @@ public sealed class SettingsService
         settings.SidebarConfig ??= new SidebarConfig();
         settings.SidebarConfig.Items ??= new List<SidebarItem>();
         settings.SidebarConfig.Items = settings.SidebarConfig.Items
-            .Where(i => i.Id is "home" or "history" or "settings" or "about")
+            .Where(i => i.Id is "home" or "history" or "settings")
             .OrderBy(i => i.Order)
             .ToList();
         if (settings.SidebarConfig.Items.Count == 0)
@@ -95,7 +95,6 @@ public sealed class SettingsService
             new() { Id = "home", Label = "主页", Icon = "home", Visible = true, Order = 0, Type = "view" },
             new() { Id = "history", Label = "历史记录", Icon = "history", Visible = true, Order = 1, Type = "view" },
             new() { Id = "settings", Label = "设置", Icon = "settings", Visible = true, Order = 2, Type = "view" },
-            new() { Id = "about", Label = "关于", Icon = "info", Visible = true, Order = 3, Type = "view" },
         };
     }
 

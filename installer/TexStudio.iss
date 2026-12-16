@@ -14,6 +14,7 @@ AppPublisher=TexStudio
 AppPublisherURL=https://github.com/Louaq/TexStudio
 AppSupportURL=https://github.com/Louaq/TexStudio
 AppUpdatesURL=https://github.com/Louaq/TexStudio/releases
+SetupIconFile=..\Assets\logo.ico
 DefaultDirName={autopf}\TexStudio
 DefaultGroupName=TexStudio OCR
 DisableProgramGroupPage=yes
