@@ -1,7 +1,3 @@
-<p align="center">
-  <img src="Assets/logo.png" alt="TexStudio OCR logo" width="96" />
-</p>
-
 # TexStudio OCR
 
 这是 TexStudio OCR 的 **WinUI 3 + C#** 版本，由原 Electron + React + TypeScript 版本重写而来。旧 TypeScript/Electron 源码已删除，本目录即当前项目唯一源码。
