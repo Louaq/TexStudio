@@ -1,0 +1,138 @@
+<UserControl
+    x:Class="TexStudio.Pages.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="0,0,0,16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Border Width="46" Height="46" CornerRadius="10" VerticalAlignment="Center">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#2F86F6" Offset="0" />
+                        <GradientStop Color="#1463C7" Offset="1" />
+                    </LinearGradientBrush>
+                </Border.Background>
+                <FontIcon Glyph="&#xE713;" FontSize="20" Foreground="White"
+                          HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                <TextBlock Text="设置" FontSize="24" FontWeight="SemiBold"
+                           Foreground="{ThemeResource PrimaryTextBrush}" />
+                <TextBlock Text="API、快捷键、外观与数据管理" FontSize="12" Margin="0,2,0,0"
+                           Foreground="{ThemeResource SecondaryTextBrush}" />
+            </StackPanel>
+        </Grid>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="12" Padding="0,0,4,8">
+                <Border Style="{StaticResource CardBorderStyle}" Padding="18,16">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="API 设置" Style="{StaticResource SectionTitleStyle}" />
+                        <TextBlock Text="使用 SimpleTex API 进行公式识别，请填写你在 simpletex.cn 申请的应用凭据。" FontSize="12"
+                                   Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <TextBlock Text="APP ID" Width="110" Style="{StaticResource FieldLabelStyle}" />
+                            <TextBox x:Name="AppIdBox" Width="360" PlaceholderText="请输入 APP ID" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <TextBlock Text="APP Secret" Width="110" Style="{StaticResource FieldLabelStyle}" />
+                            <PasswordBox x:Name="AppSecretBox" Width="360" PlaceholderText="请输入 APP Secret" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Content="保存 API 设置" Style="{StaticResource PrimaryButtonStyle}" Click="SaveApiButton_Click" />
+                            <Button Content="清除 API 配置" Style="{StaticResource SecondaryButtonStyle}" Click="ClearApiButton_Click" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardBorderStyle}" Padding="18,16">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="快捷键" Style="{StaticResource SectionTitleStyle}" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="截图" Width="110" Style="{StaticResource FieldLabelStyle}" />
+                            <TextBox x:Name="CaptureBox" Width="170" PlaceholderText="例如 Alt+A" />
+                            <TextBlock Text="上传图片" Width="80" Style="{StaticResource FieldLabelStyle}" />
+                            <TextBox x:Name="UploadBox" Width="170" PlaceholderText="例如 Alt+S" />
+                        </StackPanel>
+                        <TextBlock Text="格式示例：Alt+A、Ctrl+Shift+U、F8" FontSize="12"
+                                   Foreground="{ThemeResource SecondaryTextBrush}" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Content="保存快捷键" Style="{StaticResource PrimaryButtonStyle}" Click="SaveShortcutsButton_Click" />
+                            <TextBlock x:Name="ShortcutHint" VerticalAlignment="Center" Style="{StaticResource SecondaryTextStyle}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardBorderStyle}" Padding="18,16">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="侧边栏" Style="{StaticResource SectionTitleStyle}" />
+                        <TextBlock Text="勾选显示位于侧边栏的功能，并使用上下按钮调整顺序（修改后自动保存）。" FontSize="12"
+                                   Foreground="{ThemeResource SecondaryTextBrush}" />
+                        <StackPanel x:Name="SidebarConfigPanel" Spacing="4" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardBorderStyle}" Padding="18,16">
+                    <StackPanel Spacing="8">
+                        <ToggleSwitch x:Name="ThemeToggle" Header="深色模式" Toggled="ThemeToggle_Toggled" />
+                        <ToggleSwitch x:Name="TrayToggle" Header="最小化到系统托盘" Toggled="TrayToggle_Toggled" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardBorderStyle}" Padding="18,16">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="数据管理" Style="{StaticResource SectionTitleStyle}" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="备份与恢复" Width="110" Style="{StaticResource FieldLabelStyle}" />
+                            <Button Content="完整备份" Style="{StaticResource SecondaryButtonStyle}" Click="BackupFull_Click" />
+                            <Button Content="精简备份" Style="{StaticResource SecondaryButtonStyle}" Click="BackupSimple_Click" />
+                            <Button Content="恢复" Style="{StaticResource SecondaryButtonStyle}" Click="Restore_Click" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="应用数据" Width="110" Style="{StaticResource FieldLabelStyle}" />
+                            <TextBlock x:Name="DataPathText" Text="加载中..." VerticalAlignment="Center"
+                                       Style="{StaticResource SecondaryTextStyle}" TextTrimming="CharacterEllipsis" MaxWidth="360" />
+                            <Button Content="打开目录" Style="{StaticResource SecondaryButtonStyle}" Click="OpenData_Click" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="应用日志" Width="110" Style="{StaticResource FieldLabelStyle}" />
+                            <TextBlock x:Name="LogPathText" Text="加载中..." VerticalAlignment="Center"
+                                       Style="{StaticResource SecondaryTextStyle}" TextTrimming="CharacterEllipsis" MaxWidth="360" />
+                            <Button Content="打开日志" Style="{StaticResource SecondaryButtonStyle}" Click="OpenLog_Click" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="缓存" Width="110" Style="{StaticResource FieldLabelStyle}" />
+                            <TextBlock x:Name="CacheSizeText" Text="缓存大小: 0.00MB" VerticalAlignment="Center"
+                                       Style="{StaticResource SecondaryTextStyle}" />
+                            <Button Content="清除缓存" Style="{StaticResource SecondaryButtonStyle}" Click="ClearCache_Click" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="重置" Width="110" Style="{StaticResource FieldLabelStyle}" />
+                            <Button Content="重置数据" Style="{StaticResource SecondaryButtonStyle}" Click="Reset_Click" />
+                            <TextBlock Text="删除全部配置、历史、日志与临时文件并重启应用" VerticalAlignment="Center"
+                                       Style="{StaticResource SecondaryTextStyle}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardBorderStyle}" Padding="18,16">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="检查更新" Style="{StaticResource SectionTitleStyle}" />
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <Button x:Name="CheckUpdateButton" Content="检查更新" Style="{StaticResource SecondaryButtonStyle}" Click="CheckUpdate_Click" />
+                            <TextBlock x:Name="VersionText" VerticalAlignment="Center" Style="{StaticResource SecondaryTextStyle}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

@@ -1,7 +1,9 @@
-settings.json
-release
-node_modules
-build
-dist
-release/*.exe
-release/win-unpacked/*.exe
+bin/
+obj/
+publish/
+.vs/
+*.user
+.dotnet/
+.nuget/
+.tmp/
+.dotnet-home/
