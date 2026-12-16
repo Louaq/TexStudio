@@ -12,7 +12,8 @@ namespace TexStudio.Services;
 
 public sealed class UpdateService
 {
-    private const string ReleasesApi = "https://api.github.com/repos/Louaq/TexStudio/releases/latest";
+    private const string ReleasesApi = "https://api.github.com/repos/Louaq/TexStudio/releases?per_page=30";
+    private const string WinUiAssetPrefix = "TexStudio-WinUI-";
     private readonly HttpClient _http = new();
 
     public UpdateService()
@@ -44,39 +45,66 @@ public sealed class UpdateService
             }
 
             using var doc = JsonDocument.Parse(body);
-            var root = doc.RootElement;
-            var tag = root.TryGetProperty("tag_name", out var te) ? te.GetString() ?? "" : "";
-            var htmlUrl = root.TryGetProperty("html_url", out var he) ? he.GetString() ?? "" : "";
-            var notes = root.TryGetProperty("body", out var be) ? be.GetString() ?? "" : "";
-            var versionText = tag.TrimStart('v', 'V');
-            if (!Version.TryParse(versionText, out var remote))
-                return (false, null, "无法解析最新版本号");
+            if (doc.RootElement.ValueKind != JsonValueKind.Array)
+                return (false, null, "GitHub 返回的 Release 数据格式无效");
 
-            var release = new UpdateRelease
+            UpdateRelease? best = null;
+            Version? bestVersion = null;
+            foreach (var item in doc.RootElement.EnumerateArray())
             {
-                Tag = tag,
-                Version = remote.ToString(),
-                ReleaseUrl = "https://github.com/Louaq/TexStudio/releases",
-                HtmlUrl = htmlUrl,
-                Notes = notes,
-            };
-            if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
-            {
-                foreach (var a in assets.EnumerateArray())
+                if (item.TryGetProperty("draft", out var draftEl) && draftEl.GetBoolean()) continue;
+                if (item.TryGetProperty("prerelease", out var preEl) && preEl.GetBoolean()) continue;
+
+                var tag = item.TryGetProperty("tag_name", out var te) ? te.GetString() ?? "" : "";
+                var name = item.TryGetProperty("name", out var ne) ? ne.GetString() ?? "" : "";
+                var htmlUrl = item.TryGetProperty("html_url", out var he) ? he.GetString() ?? "" : "";
+                var notes = item.TryGetProperty("body", out var be) ? be.GetString() ?? "" : "";
+                var versionText = tag.TrimStart('v', 'V');
+                if (!Version.TryParse(versionText, out var ver)) continue;
+                ver = new Version(ver.Major, ver.Minor, Math.Max(0, ver.Build));
+
+                var release = new UpdateRelease
                 {
-                    release.Assets.Add(new UpdateAsset
+                    Tag = tag,
+                    Version = ver.ToString(),
+                    ReleaseUrl = "https://github.com/Louaq/TexStudio/releases",
+                    HtmlUrl = htmlUrl,
+                    Notes = notes,
+                };
+
+                var hasWinUiAsset = false;
+                if (item.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var a in assets.EnumerateArray())
                     {
-                        Name = a.TryGetProperty("name", out var ne) ? ne.GetString() ?? "" : "",
-                        Url = a.TryGetProperty("browser_download_url", out var ue) ? ue.GetString() ?? "" : "",
-                        Size = a.TryGetProperty("size", out var se) && se.TryGetInt64(out var s) ? s : 0,
-                    });
+                        var assetName = a.TryGetProperty("name", out var ane) ? ane.GetString() ?? "" : "";
+                        var assetUrl = a.TryGetProperty("browser_download_url", out var aue) ? aue.GetString() ?? "" : "";
+                        var assetSize = a.TryGetProperty("size", out var ase) && ase.TryGetInt64(out var s) ? s : 0;
+                        release.Assets.Add(new UpdateAsset { Name = assetName, Url = assetUrl, Size = assetSize });
+                        if (assetName.StartsWith(WinUiAssetPrefix, StringComparison.OrdinalIgnoreCase))
+                            hasWinUiAsset = true;
+                    }
+                }
+
+                var isWinUiRelease = hasWinUiAsset
+                    || name.Contains("WinUI", StringComparison.OrdinalIgnoreCase)
+                    || notes.Contains("WinUI", StringComparison.OrdinalIgnoreCase);
+                if (!isWinUiRelease) continue;
+
+                if (bestVersion == null || ver > bestVersion)
+                {
+                    bestVersion = ver;
+                    best = release;
                 }
             }
 
-            if (remote <= CurrentVersion)
-                return (false, release, "当前已是最新版本");
+            if (best == null || bestVersion == null)
+                return (false, null, $"当前已是最新版本（当前版本 v{CurrentVersion}）");
 
-            return (true, release, "发现新版本 " + remote);
+            if (bestVersion <= CurrentVersion)
+                return (false, best, $"当前已是最新版本（当前版本 v{CurrentVersion}）");
+
+            return (true, best, "发现新版本 " + bestVersion);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -92,12 +120,14 @@ public sealed class UpdateService
     public static UpdateAsset? PickInstallerAsset(UpdateRelease release)
     {
         var assets = release.Assets.Where(a => !string.IsNullOrWhiteSpace(a.Url)).ToList();
-        var exe = assets.FirstOrDefault(a => a.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) &&
-                                             a.Name.Contains("setup", StringComparison.OrdinalIgnoreCase));
-        exe ??= assets.FirstOrDefault(a => a.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase));
-        exe ??= assets.FirstOrDefault(a => a.Name.EndsWith(".msi", StringComparison.OrdinalIgnoreCase));
-        exe ??= assets.FirstOrDefault(a => a.Name.EndsWith(".msixbundle", StringComparison.OrdinalIgnoreCase) ||
-                                           a.Name.EndsWith(".msix", StringComparison.OrdinalIgnoreCase));
+        var winUiAssets = assets.Where(a => a.Name.StartsWith(WinUiAssetPrefix, StringComparison.OrdinalIgnoreCase)).ToList();
+        var pool = winUiAssets.Count > 0 ? winUiAssets : assets;
+        var exe = pool.FirstOrDefault(a => a.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) &&
+                                           a.Name.Contains("setup", StringComparison.OrdinalIgnoreCase));
+        exe ??= pool.FirstOrDefault(a => a.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase));
+        exe ??= pool.FirstOrDefault(a => a.Name.EndsWith(".msi", StringComparison.OrdinalIgnoreCase));
+        exe ??= pool.FirstOrDefault(a => a.Name.EndsWith(".msixbundle", StringComparison.OrdinalIgnoreCase) ||
+                                         a.Name.EndsWith(".msix", StringComparison.OrdinalIgnoreCase));
         return exe;
     }
 

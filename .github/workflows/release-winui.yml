@@ -1,0 +1,99 @@
+name: Build and Release Windows Installer
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: winui-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Compute next version
+        id: version
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          git fetch --tags --force
+          $tags = @(git tag --list 'v*')
+          $versions = @()
+          foreach ($tag in $tags) {
+            $text = $tag.TrimStart('v', 'V')
+            $parsed = $null
+            if ([version]::TryParse($text, [ref]$parsed)) {
+              $versions += [version]::new($parsed.Major, $parsed.Minor, [Math]::Max(0, $parsed.Build))
+            }
+          }
+          $fileVersion = ([regex]::Match((Get-Content 'TexStudio.WinUI.csproj' -Raw), '<Version>([^<]+)</Version>')).Groups[1].Value.Trim()
+          $parsedFile = $null
+          if ([version]::TryParse($fileVersion, [ref]$parsedFile)) {
+            $versions += [version]::new($parsedFile.Major, $parsedFile.Minor, [Math]::Max(0, $parsedFile.Build))
+          }
+          $latest = if ($versions.Count -gt 0) { $versions | Sort-Object | Select-Object -Last 1 } else { [version]::new(4, 9, 3) }
+          $next = '{0}.{1}.{2}' -f $latest.Major, $latest.Minor, ($latest.Build + 1)
+          Write-Host "Latest version: $latest -> Next version: $next"
+          "version=$next" >> $env:GITHUB_OUTPUT
+          "tag=v$next" >> $env:GITHUB_OUTPUT
+
+      - name: Publish self-contained win-x64
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $v = '${{ steps.version.outputs.version }}'
+          dotnet publish TexStudio.WinUI.csproj -c Release -r win-x64 --self-contained true -o publish -p:Version=$v -p:AssemblyVersion=$v.0 -p:FileVersion=$v.0
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Ensure Inno Setup
+        id: inno
+        shell: pwsh
+        run: |
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+            $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          }
+          if (-not (Test-Path $iscc)) { throw 'ISCC.exe not found' }
+          "path=$iscc" >> $env:GITHUB_OUTPUT
+
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & '${{ steps.inno.outputs.path }}' 'installer\TexStudio.iss' '/DAppVersion=${{ steps.version.outputs.version }}'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-ChildItem installer-out
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: TexStudio WinUI ${{ steps.version.outputs.version }}
+          body: |
+            TexStudio OCR WinUI 3 自动发布
+            版本：${{ steps.version.outputs.version }}
+            提交：${{ github.sha }}
+          files: installer-out/TexStudio-WinUI-${{ steps.version.outputs.version }}-setup.exe
+          generate_release_notes: true
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

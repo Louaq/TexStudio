@@ -1006,11 +1006,9 @@ public sealed partial class MainWindow : Window
 
     public async Task CheckForUpdatesAsync()
     {
-        SetStatus("正在检查更新...");
         var (hasUpdate, release, message) = await _updater.CheckAsync();
         if (!hasUpdate)
         {
-            SetStatus("ℹ️ " + message);
             await ShowMessageAsync("检查更新", message);
             return;
         }
@@ -1026,7 +1024,7 @@ public sealed partial class MainWindow : Window
                 MaxHeight = 360,
                 Content = new TextBlock
                 {
-                    Text = "当前版本: " + _updater.CurrentVersion + notes,
+                    Text = "当前版本: v" + _updater.CurrentVersion + notes,
                     TextWrapping = TextWrapping.Wrap,
                 },
             },
@@ -1043,24 +1041,68 @@ public sealed partial class MainWindow : Window
                 var url = string.IsNullOrWhiteSpace(release.HtmlUrl) ? release.ReleaseUrl : release.HtmlUrl;
                 Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
             }
-            catch (Exception ex) { Logger.Error("打开发布页失败", ex); }
+            catch (Exception ex)
+            {
+                Logger.Error("打开发布页失败", ex);
+                await ShowMessageAsync("检查更新", "无法打开发布页: " + ex.Message);
+            }
             return;
         }
 
         var dest = Path.Combine(DataService.TempDir, "texstudio-update-" + release.Version + Path.GetExtension(asset.Name));
-        var progress = new Progress<double>(p => SetStatus($"正在下载更新... {p * 100:0}%"));
+        var progressBar = new ProgressBar { Minimum = 0, Maximum = 100, Value = 0 };
+        var progressText = new TextBlock { Text = "正在准备下载...", FontSize = 12, TextWrapping = TextWrapping.Wrap };
+        var progressPanel = new StackPanel { Spacing = 10 };
+        progressPanel.Children.Add(progressBar);
+        progressPanel.Children.Add(progressText);
+        using var cts = new CancellationTokenSource();
+        var progressDialog = new ContentDialog
+        {
+            XamlRoot = RootGrid.XamlRoot,
+            Title = "正在下载更新 v" + release.Version,
+            Content = progressPanel,
+            CloseButtonText = "取消",
+            DefaultButton = ContentDialogButton.Close,
+        };
+        progressDialog.CloseButtonClick += (_, _) => cts.Cancel();
+        var dialogOp = progressDialog.ShowAsync();
+        var progress = new Progress<double>(p =>
+        {
+            var percent = Math.Clamp(p * 100, 0, 100);
+            progressBar.Value = percent;
+            progressText.Text = $"正在下载更新... {percent:0}%";
+        });
         try
         {
-            SetStatus("正在下载更新...");
-            await _updater.DownloadAsync(asset.Url, dest, progress, CancellationToken.None);
+            await _updater.DownloadAsync(asset.Url, dest, progress, cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            try { progressDialog.Hide(); } catch { }
+            await dialogOp;
+            await ShowMessageAsync("下载更新", "已取消下载。");
+            return;
         }
         catch (Exception ex)
         {
             Logger.Error("下载更新失败", ex);
-            SetStatus("❌ 下载更新失败");
+            try { progressDialog.Hide(); } catch { }
+            await dialogOp;
             await ShowMessageAsync("下载更新", "下载更新失败: " + ex.Message);
             return;
         }
+
+        if (cts.IsCancellationRequested)
+        {
+            await dialogOp;
+            await ShowMessageAsync("下载更新", "已取消下载。");
+            return;
+        }
+
+        progressBar.Value = 100;
+        progressText.Text = "下载完成";
+        progressDialog.Hide();
+        await dialogOp;
 
         var installDialog = new ContentDialog
         {
@@ -1081,7 +1123,7 @@ public sealed partial class MainWindow : Window
             catch (Exception ex)
             {
                 Logger.Error("启动安装程序失败", ex);
-                SetStatus("❌ 启动安装程序失败");
+                await ShowMessageAsync("下载完成", "启动安装程序失败: " + ex.Message);
             }
         }
     }

@@ -17,7 +17,7 @@
 | API 设置、快捷键、侧边栏显示/排序、主题、最小化到托盘 | `Pages/SettingsPage.xaml(.cs)`；API 保存/清除后弹出确认对话框 |
 | 托盘与窗口置顶 | `Services/TrayService.cs`（原生 Win32 Shell_NotifyIcon）+ `MainWindow` |
 | 备份/精简备份/恢复/缓存/重置/打开数据与日志目录 | `Services/DataService.cs` + `MainWindow` |
-| 检查更新、下载更新、启动安装 | `Services/UpdateService.cs`（GitHub Releases API，仓库 Louaq/TexStudio） |
+| 检查更新、下载更新、启动安装 | `Services/UpdateService.cs`（GitHub Releases API，仓库 Louaq/TexStudio；仅匹配含 WinUI 发布记录/资产的 Release，下载时弹窗显示进度，无更新时弹窗提示当前版本） |
 | 关于页 | `Pages/AboutPage.xaml(.cs)` |
 | 临时文件清理（`simpletex-*`、`screenshot-*`） | 退出应用、重置数据、设置页清除缓存时清理 |
 | 配置兼容旧版 | 读取 `%APPDATA%\TexStudio\config.json`；旧配置中已移除的侧边栏动作项会被自动过滤 |
@@ -79,6 +79,17 @@ dotnet publish -c Release -r win-x64 --self-contained true -o publish
 也可用 Visual Studio 2022 打开 `TexStudio.WinUI.csproj`（需安装 Windows 应用 SDK / 桌面开发工作负载）后直接 F5。
 
 `publish/` 中是已构建发布的自包含 x64 可分发目录，运行 `publish/TexStudio.exe` 即可启动。项目内置 `CopyWinUIResourcesToPublish` 目标，发布时会自动把 `*.xbf` 与 `TexStudio.pri` 复制到发布目录。
+
+## 自动发布（GitHub Actions）
+
+仓库内置 `.github/workflows/release-winui.yml`，推送到 `main` 分支（或手动触发 workflow_dispatch）时会自动：
+
+1. 读取现有 `v*` 版本标签与 `TexStudio.WinUI.csproj` 中的版本号，取最大版本并将补丁号加 1；
+2. 以该版本号执行 `dotnet publish -c Release -r win-x64 --self-contained true -o publish`（通过 `-p:Version` 写入程序集版本）；
+3. 使用 Inno Setup 编译 `installer\TexStudio.iss`，生成 `installer-out\TexStudio-WinUI-{version}-setup.exe`；
+4. 以 `v{version}` 创建标签并发布 GitHub Release，上传 Windows 安装程序资产。
+
+发布到：https://github.com/Louaq/TexStudio/releases
 
 ## 公式渲染离线化
 
