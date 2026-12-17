@@ -1,106 +1,87 @@
 # TexStudio OCR
 
-这是 TexStudio OCR 的 **WinUI 3 + C#** 版本，由原 Electron + React + TypeScript 版本重写而来。旧 TypeScript/Electron 源码已删除，本目录即当前项目唯一源码。
+<img src="Assets/icon.png" alt="TexStudio OCR" width="64" />
 
-## 功能对照
+TexStudio OCR 是一款面向 Windows 的数学公式识别工具。通过截图或上传图片调用 SimpleTex OCR，将公式转换为可编辑的 LaTeX 代码，并在本地实时预览，适用于论文写作、数学笔记和公式录入。
 
-| 功能 | 当前实现 |
-|---|---|
-| 全局快捷键（默认 Alt+A 截图 / Alt+S 上传） | `Services/HotkeyService.cs`（Win32 RegisterHotKey + 窗口子类化） |
-| 原生截图 | `Services/ScreenshotService.cs`：BitBlt 捕获虚拟桌面，原生 Win32 弹窗 + 内存 DC 双缓冲绘制选区，支持多显示器、ESC/右键取消、单击截取光标所在显示器 |
-| 图片上传（10MB 限制）与窗口拖拽图片 | `MainWindow.PickImageAsync / RootGrid_Drop / AcceptImageFileAsync` |
-| SimpleTex OCR | `Services/OcrService.cs`：签名请求、30s 超时、429 重试 2 次、取消上一次请求、上传前缩放压缩 |
-| LaTeX 编辑与实时预览 | `Pages/HomePage.xaml(.cs)` + `Services/FormulaService.cs`（WinUI WebView2 + MathJax） |
-| 复制 5 种格式（原始 / $...$ / $$...$$ / equation / MathML） | `MainWindow.ShowCopyDialogAsync / CopyLatexAsync` |
-| 导出 SVG / PNG / JPG 公式图片 | `MainWindow.ShowExportDialogAsync / ExportFormulaAsync`（SVG 经 MathJax，位图经 WebView2 捕获） |
-| 历史记录、去重、点击复用、删除、清空、分页 | `Pages/HistoryPage.xaml(.cs)`（每页 5 条） |
-| API 设置、快捷键、侧边栏显示/排序、主题、最小化到托盘 | `Pages/SettingsPage.xaml(.cs)`；API 保存/清除后弹出确认对话框 |
-| 托盘与窗口置顶 | `Services/TrayService.cs`（原生 Win32 Shell_NotifyIcon）+ `MainWindow` |
-| 备份/精简备份/恢复/缓存/重置/打开数据与日志目录 | `Services/DataService.cs` + `MainWindow` |
-| 检查更新、下载更新、启动安装 | `Services/UpdateService.cs`（GitHub Releases API，仓库 Louaq/TexStudio；仅匹配含 WinUI 发布记录/资产的 Release，下载时弹窗显示进度，无更新时弹窗提示当前版本） |
-| 临时文件清理（`simpletex-*`、`screenshot-*`） | 退出应用、重置数据、设置页清除缓存时清理 |
-| 配置兼容旧版 | 读取 `%APPDATA%\TexStudio\config.json`；旧配置中已移除的侧边栏动作项会被自动过滤 |
+[下载安装包](https://github.com/Louaq/TexStudio/releases/latest) · [问题反馈](https://github.com/Louaq/TexStudio/issues) · [SimpleTex](https://simpletex.cn/)
 
-## 界面行为
+## 功能特性
 
-- 左侧导航栏只保留：**主页、历史记录、设置**；
-- 主页顶部保留：**上传图片、截图识别、复制 LaTeX、导出图片**；
-- 已移除底部状态栏和底部浮动提示，不再显示常驻状态文字；
-- 需要用户感知的结果（API 保存/清除、检查更新、缺少 API 密钥提示、确认删除/清空/重置等）使用 MessageBox 风格的 `ContentDialog` 弹窗提示；
-- 截图选区使用离屏双缓冲合成，顶部提示按鼠标所在显示器居中；
-- 截图优先保存到 `%LOCALAPPDATA%\TexStudio\temp`，失败时回退到 `%TEMP%` 和程序目录下的 `temp`；
-- 截图完成后自动切回主页、加载图片并触发识别；图片通过内存字节流加载，避免 `StorageFile` 临时文件权限问题。
+- **公式识别** — 支持区域截图和本地图片上传，识别结果自动填入 LaTeX 编辑器。
+- **实时预览** — 使用 CSharpMath 和 SkiaSharp 原生渲染，支持离线预览、实时编辑和长公式缩放。
+- **公式复制** — 支持原始 LaTeX、行内公式、独立公式、`equation` 环境和 MathML 五种格式。
+- **历史记录** — 自动保存成功识别的公式并去重，支持预览、复制、复用及删除。
+- **桌面集成** — 支持全局快捷键、多显示器截图、窗口置顶和系统托盘。
+- **个性化设置** — 支持浅色和深色主题、自定义快捷键以及侧边栏排序。
+- **数据管理** — 支持配置与历史记录备份、恢复、缓存清理及软件更新检查。
 
-## 目录结构
+## 安装与使用
 
-```
-.
-├─ TexStudio.WinUI.csproj      net8.0-windows / WinUI 3 / 自包含 win-x64
-├─ app.manifest                PerMonitorV2 DPI 感知、UTF-8
-├─ App.xaml(.cs)               应用入口、全局异常处理、主题与控件样式
-├─ MainWindow.xaml(.cs)        主窗口、侧边栏、OCR/截图/数据/更新编排
-├─ Models/Models.cs            配置、历史、OCR 响应、更新模型
-├─ Services/
-│  ├─ SettingsService.cs       配置读写（%APPDATA%\TexStudio\config.json，支持 TEXSTUDIO_DATA_DIR 覆盖）
-│  ├─ OcrService.cs            SimpleTex 签名与上传
-│  ├─ FormulaService.cs        公式渲染/导出（WebView2 + MathJax）
-│  ├─ HotkeyService.cs         全局快捷键
-│  ├─ ScreenshotService.cs     原生 Win32 截图（选区、双缓冲、单击选屏）
-│  ├─ TrayService.cs           系统托盘
-│  ├─ DataService.cs           备份/恢复/缓存/重置
-│  ├─ UpdateService.cs         GitHub Releases 检查与下载
-│  └─ Logger.cs                文件日志（%APPDATA%\TexStudio\logs\app.log）
-├─ Pages/HomePage / HistoryPage / SettingsPage
-├─ Assets/web/formula.html     MathJax 页面（本地优先，失败回退 CDN）
-├─ Assets/logo.svg|png|ico     透明背景应用 Logo（窗口/托盘/安装包图标）
-└─ publish/                    已发布的自包含 win-x64 目录
-```
+### 安装
 
-## 构建与运行
+1. 前往 [GitHub Releases](https://github.com/Louaq/TexStudio/releases) 下载 `TexStudio-WinUI-*-setup.exe`。
+2. 运行安装程序并启动 TexStudio OCR。
 
-环境要求：
+软件适用于 Windows 10（1809）及更高版本的 x64 系统，发布包包含所需的 .NET 和 Windows App SDK 运行时。
 
-- Windows 10 1809 (17763) 及以上，x64
-- **.NET 8 SDK**（本机已安装：`C:\Program Files\dotnet\sdk\8.0.428`）
-- 可访问 NuGet 以还原 `Microsoft.WindowsAppSDK`、`Microsoft.Windows.SDK.BuildTools`、`Microsoft.Windows.SDK.BuildTools.MSIX`、`Microsoft.Web.WebView2`、`System.Drawing.Common`
-- Windows App SDK 运行时随工程自包含发布；公式渲染需要系统安装 **WebView2 Runtime**（Win10/11 一般已内置）
+### 配置 API
 
-命令：
+1. 登录 [SimpleTex](https://simpletex.cn/)，在 API 管理中获取 APP ID 和 APP Secret。
+2. 打开 TexStudio OCR 的设置页面，填写两个字段并点击「保存 API 设置」。
+3. 返回主页，上传图片或截图识别。
+
+公式识别需要联网并使用有效的 SimpleTex API 凭据。HTTP 402 表示账户没有可用的识别资源，请检查资源包和账户余额。
+
+### 使用公式
+
+识别完成后，可在左侧编辑 LaTeX，右侧会实时预览公式。点击「复制 LaTeX」即可选择所需格式，将公式复制到剪贴板。
+
+| 默认快捷键 | 功能 |
+| --- | --- |
+| `Alt+A` | 截图识别 |
+| `Alt+S` | 上传图片 |
+| `Esc` | 取消截图 |
+
+支持 PNG、JPG、JPEG、BMP、GIF 和 WebP 图片，单个上传文件最大为 10 MB。快捷键可在设置中修改。
+
+## 技术栈
+
+| 模块 | 技术 |
+| --- | --- |
+| 桌面应用 | C#、.NET 8、WinUI 3 |
+| 公式识别 | SimpleTex OCR API |
+| 公式预览 | CSharpMath、SkiaSharp |
+| MathML 转换 | WebView2、MathJax 3 |
+| 屏幕截图与快捷键 | Win32 API |
+| 安装与发布 | Inno Setup、GitHub Actions |
+
+公式预览在本地完成。复制 MathML 时需要 WebView2 Runtime，并按需加载 MathJax。可将 MathJax 3 的 `es5/tex-svg.js` 放入 `Assets/web/mathjax/`，使 MathML 转换也能从本地加载引擎。
+
+## 从源码构建
+
+需要 Windows x64、.NET 8 SDK 以及可访问 NuGet 的网络环境。
 
 ```powershell
-dotnet restore
-dotnet build -c Release
-# 本地运行
-dotnet run -c Debug
-# 发布自包含 win-x64 版本（输出到 publish/）
-dotnet publish -c Release -r win-x64 --self-contained true -o publish
+git clone https://github.com/Louaq/TexStudio.git
+cd TexStudio
+dotnet restore TexStudio.WinUI.csproj
+dotnet publish TexStudio.WinUI.csproj -c Release -r win-x64 --self-contained true -o publish
 ```
 
-也可用 Visual Studio 2022 打开 `TexStudio.WinUI.csproj`（需安装 Windows 应用 SDK / 桌面开发工作负载）后直接 F5。
+编译发布完成后，运行 `publish/TexStudio.exe`。也可使用 Visual Studio 2022 打开 `TexStudio.WinUI.csproj` 进行开发。
 
-`publish/` 中是已构建发布的自包含 x64 可分发目录，运行 `publish/TexStudio.exe` 即可启动。项目内置 `CopyWinUIResourcesToPublish` 目标，发布时会自动把 `*.xbf` 与 `TexStudio.pri` 复制到发布目录。
+仓库通过 [GitHub Actions](.github/workflows/release-winui.yml) 自动构建 Windows x64 发布包、生成 Inno Setup 安装程序，并递增版本号发布到 GitHub Releases。
 
-## 自动发布（GitHub Actions）
+## 本地数据
 
-仓库内置 `.github/workflows/release-winui.yml`，推送到 `main` 分支（或手动触发 workflow_dispatch）时会自动：
+| 内容 | 默认路径 |
+| --- | --- |
+| 配置及历史记录 | `%APPDATA%/TexStudio/config.json` |
+| 应用日志 | `%APPDATA%/TexStudio/logs/app.log` |
 
-1. 读取现有 `v*` 版本标签与 `TexStudio.WinUI.csproj` 中的版本号，取最大版本并将补丁号加 1；
-2. 以该版本号执行 `dotnet publish -c Release -r win-x64 --self-contained true -o publish`（通过 `-p:Version` 写入程序集版本）；
-3. 使用 Inno Setup 编译 `installer\TexStudio.iss`，生成 `installer-out\TexStudio-WinUI-{version}-setup.exe`；
-4. 以 `v{version}` 创建标签并发布 GitHub Release，上传 Windows 安装程序资产。
+配置文件和备份可能包含 API 凭据，请妥善保管。可在设置页面打开数据目录和日志目录，执行备份、恢复及缓存清理。
 
-发布到：https://github.com/Louaq/TexStudio/releases
+## 开源许可
 
-## 公式渲染离线化
-
-`Assets/web/formula.html` 会优先加载 `Assets/web/mathjax/tex-svg.js`，不存在时回退到 CDN
-`https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js`。离线分发时请把 MathJax 3 的
-`es5/tex-svg.js` 放到 `Assets/web/mathjax/tex-svg.js`，构建时该目录会原样复制到输出目录。
-
-## 说明与已知差异
-
-- UI 由 React/styled-components 迁移为 WinUI 3 Fluent 控件；保留浅色/深色主题与蓝色强调色体系。
-- 旧版“手写识别”只存在于主进程 IPC 与类型定义中，原界面未暴露入口，因此本重写未提供手写面板；OCR 管线与上传预处理保持一致。
-- 自动更新沿用仓库 `Louaq/TexStudio` 的 GitHub Releases；后续发布 WinUI 安装包时请保持 Release 资产命名（setup exe / msi / msix），`UpdateService.PickInstallerAsset` 会按此选择并下载安装。
-- `Microsoft.Windows.SDK.BuildTools.MSIX` 用于在仅安装 .NET SDK（无 Visual Studio）的环境下提供 WinUI MSIX/PRI 构建任务。
-- `TEXSTUDIO_DATA_DIR` 环境变量可覆盖配置/日志目录，便于自动化测试。
+本项目采用 [MIT License](LICENSE)。

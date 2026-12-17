@@ -90,10 +90,14 @@ public sealed class OcrService
 
                     if (!response.IsSuccessStatusCode)
                     {
+                        var statusCode = (int)response.StatusCode;
                         return new SimpletexResponse
                         {
                             Status = false,
-                            Message = TryGetMessage(body) ?? $"网络请求失败 ({(int)response.StatusCode})",
+                            Message = statusCode == 402
+                                ? "SimpleTex API 识别额度已用完或账户余额不足（HTTP 402）。请检查资源包及账户余额后重试。"
+                                : TryGetMessage(body) ?? $"网络请求失败 ({statusCode})",
+                            ErrorCode = statusCode == 402 ? "resource_no_valid" : null,
                             Res = new SimpletexRes { Latex = "", Conf = 0 },
                             RequestId = "",
                         };

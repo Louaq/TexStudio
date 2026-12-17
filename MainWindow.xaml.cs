@@ -9,7 +9,6 @@ using Microsoft.UI;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using TexStudio.Models;
@@ -87,7 +86,7 @@ public sealed partial class MainWindow : Window
         Closed += MainWindow_Closed;
     }
 
-    private async void RootGrid_Loaded(object sender, RoutedEventArgs e)
+    private void RootGrid_Loaded(object sender, RoutedEventArgs e)
     {
         if (_initialized) return;
         _initialized = true;
@@ -105,8 +104,6 @@ public sealed partial class MainWindow : Window
             _tray.CaptureRequested += () => DispatcherQueue.TryEnqueue(() => { _ = StartScreenshotAsync(); });
             _tray.ExitRequested += () => DispatcherQueue.TryEnqueue(ExitApp);
 
-            await _formula.InitializeAsync();
-            await _homePage.InitializeAsync();
         }
         catch (Exception ex)
         {
@@ -307,43 +304,14 @@ public sealed partial class MainWindow : Window
         // 底部提示已移除，保留方法供现有流程调用
     }
 
-    // ---------- 文件选择 / 拖拽 ----------
-
-    private void RootGrid_DragOver(object sender, DragEventArgs e)
-    {
-        if (e.DataView.Contains(StandardDataFormats.StorageItems))
-        {
-            e.AcceptedOperation = DataPackageOperation.Copy;
-        }
-        else
-        {
-            e.AcceptedOperation = DataPackageOperation.None;
-        }
-    }
-
-    private async void RootGrid_Drop(object sender, DragEventArgs e)
-    {
-        if (!e.DataView.Contains(StandardDataFormats.StorageItems)) return;
-        try
-        {
-            var items = await e.DataView.GetStorageItemsAsync();
-            if (items.Count == 0) return;
-            if (items[0] is StorageFile file) await AcceptImageFileAsync(file);
-            else SetStatus("❌ 请拖拽图片文件");
-        }
-        catch (Exception ex)
-        {
-            Logger.Error("处理拖拽图片失败", ex);
-            SetStatus("❌ 处理图片失败");
-        }
-    }
+    // ---------- 文件选择 ----------
 
     private async Task AcceptImageFileAsync(StorageFile file)
     {
         var ext = Path.GetExtension(file.Path).ToLowerInvariant();
         if (ext is not (".png" or ".jpg" or ".jpeg" or ".bmp" or ".gif" or ".webp"))
         {
-            SetStatus("❌ 请拖拽图片文件");
+            SetStatus("❌ 请上传支持的图片文件");
             return;
         }
         try
@@ -525,6 +493,7 @@ public sealed partial class MainWindow : Window
         _homePage.SetRecognizing(true);
         Logger.Info("[ocr] request start");
         SetStatus("🤖 正在识别公式...");
+        string? errorMessage = null;
         try
         {
             var result = await _ocr.RecognizeAsync(imagePath, Settings.ApiConfig, ct);
@@ -538,13 +507,12 @@ public sealed partial class MainWindow : Window
                 AddHistory(latex);
                 SetStatus("✅ 公式识别成功！");
             }
-            else if (result.ErrorCode == "NO_API_CONFIG")
-            {
-                SetStatus("❌ " + (result.Message ?? "请先在设置中配置API密钥"));
-            }
             else
             {
-                SetStatus("❌ 公式识别失败: " + (result.Message ?? "未知错误"));
+                errorMessage = string.IsNullOrWhiteSpace(result.Message)
+                    ? "识别服务未返回有效公式，请重试。"
+                    : result.Message;
+                SetStatus("❌ 公式识别失败: " + errorMessage);
             }
         }
         catch (OperationCanceledException)
@@ -554,7 +522,8 @@ public sealed partial class MainWindow : Window
         catch (Exception ex)
         {
             Logger.Error("公式识别异常", ex);
-            SetStatus("❌ 公式识别出错，请重试");
+            errorMessage = "公式识别出错，请重试。";
+            SetStatus("❌ " + errorMessage);
         }
         finally
         {
@@ -564,6 +533,9 @@ public sealed partial class MainWindow : Window
                 _homePage.SetRecognizing(false);
             }
         }
+
+        if (errorMessage != null && !ct.IsCancellationRequested && ReferenceEquals(_ocrCts, cts))
+            await ShowMessageAsync("公式识别失败", errorMessage);
     }
 
     public void OnLatexEdited(string code)
@@ -626,32 +598,32 @@ public sealed partial class MainWindow : Window
 
     public async Task SaveApiConfigAsync(ApiConfig cfg)
     {
-        var clearing = string.IsNullOrWhiteSpace(cfg.AppId) || string.IsNullOrWhiteSpace(cfg.AppSecret);
-        string message;
-        if (clearing)
+        if (!SettingsService.ValidateApiConfig(cfg))
         {
-            Settings.ApiConfig = new ApiConfig
-            {
-                AppId = "",
-                AppSecret = "",
-                Endpoint = string.IsNullOrWhiteSpace(Settings.ApiConfig.Endpoint) ? "https://server.simpletex.cn/api/latex_ocr" : Settings.ApiConfig.Endpoint,
-            };
-            _currentLatex = "";
-            _homePage.SetImageSource(null);
-            _homePage.SetLatex("");
-            message = "API 配置已清除";
+            await ShowMessageAsync("API 设置", "APP ID 和 APP Secret 均不能为空，请填写完整后再保存。");
+            return;
         }
-        else
-        {
-            cfg.AppId = cfg.AppId.Trim();
-            cfg.AppSecret = cfg.AppSecret.Trim();
-            if (string.IsNullOrWhiteSpace(cfg.Endpoint))
-                cfg.Endpoint = "https://server.simpletex.cn/api/latex_ocr";
-            Settings.ApiConfig = cfg;
-            message = "API 设置已保存";
-        }
+
+        cfg.AppId = cfg.AppId.Trim();
+        cfg.AppSecret = cfg.AppSecret.Trim();
+        if (string.IsNullOrWhiteSpace(cfg.Endpoint))
+            cfg.Endpoint = "https://server.simpletex.cn/api/latex_ocr";
+        Settings.ApiConfig = cfg;
         _settingsService.Save();
-        await ShowMessageAsync("API 设置", message);
+        await ShowMessageAsync("API 设置", "API 设置已保存");
+    }
+
+    public async Task ClearApiConfigAsync()
+    {
+        Settings.ApiConfig = new ApiConfig
+        {
+            Endpoint = string.IsNullOrWhiteSpace(Settings.ApiConfig.Endpoint) ? "https://server.simpletex.cn/api/latex_ocr" : Settings.ApiConfig.Endpoint,
+        };
+        _currentLatex = "";
+        _homePage.SetImageSource(null);
+        _homePage.SetLatex("");
+        _settingsService.Save();
+        await ShowMessageAsync("API 设置", "API 配置已清除");
     }
 
     public void SaveShortcuts(ShortcutConfig shortcuts)
@@ -742,7 +714,6 @@ public sealed partial class MainWindow : Window
         {
             if (mode == "mathml")
             {
-                await _formula.InitializeAsync();
                 var mml = await _formula.GetMathMlAsync(latex);
                 if (string.IsNullOrWhiteSpace(mml))
                 {
@@ -780,103 +751,6 @@ public sealed partial class MainWindow : Window
         package.SetText(text);
         Clipboard.SetContent(package);
         Clipboard.Flush();
-    }
-
-    // ---------- 导出 ----------
-
-    private static readonly (string Format, string Title, string Description)[] ExportOptions =
-    {
-        ("svg", "SVG格式", "矢量图形，无损缩放，适合印刷和网页使用"),
-        ("png", "PNG格式", "透明背景位图，适合网页和演示文稿使用"),
-        ("jpg", "JPG格式", "白色背景位图，文件较小，适合文档插入"),
-    };
-
-    public async Task ShowExportDialogAsync(string latex)
-    {
-        if (string.IsNullOrWhiteSpace(latex))
-        {
-            SetStatus("❌ 请先识别或输入数学公式");
-            return;
-        }
-        var panel = new StackPanel { Spacing = 6 };
-        var radios = new List<RadioButton>();
-        for (var i = 0; i < ExportOptions.Length; i++)
-        {
-            var option = ExportOptions[i];
-            var content = new StackPanel { Spacing = 2 };
-            content.Children.Add(new TextBlock { Text = option.Title, FontWeight = FontWeights.SemiBold });
-            content.Children.Add(new TextBlock { Text = option.Description, FontSize = 12, Foreground = new SolidColorBrush(Colors.Gray) });
-            var rb = new RadioButton { GroupName = "exportFormat", Tag = option.Format, Content = content };
-            if (i == 0) rb.IsChecked = true;
-            radios.Add(rb);
-            panel.Children.Add(rb);
-        }
-
-        var dialog = new ContentDialog
-        {
-            XamlRoot = RootGrid.XamlRoot,
-            Title = "选择导出格式",
-            Content = panel,
-            PrimaryButtonText = "下一步",
-            CloseButtonText = "取消",
-            DefaultButton = ContentDialogButton.Primary,
-        };
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
-        var format = radios.FirstOrDefault(r => r.IsChecked == true)?.Tag as string ?? "svg";
-        await ExportFormulaAsync(latex, format);
-    }
-
-    public async Task ExportFormulaAsync(string latex, string format)
-    {
-        try
-        {
-            var picker = new FileSavePicker { SuggestedFileName = "formula" };
-            picker.FileTypeChoices.Add(format.ToUpperInvariant() + " 文件", new List<string> { "." + format });
-            InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(this));
-            var file = await picker.PickSaveFileAsync();
-            if (file == null)
-            {
-                SetStatus("用户取消保存");
-                return;
-            }
-
-            SetStatus($"🔄 正在导出为{format.ToUpperInvariant()}格式...");
-            await _formula.InitializeAsync();
-            if (format == "svg")
-            {
-                var svg = await _formula.GetSvgAsync(latex);
-                if (string.IsNullOrWhiteSpace(svg))
-                {
-                    SetStatus("❌ 导出SVG失败");
-                    return;
-                }
-                if (!svg.TrimStart().StartsWith("<?xml", StringComparison.OrdinalIgnoreCase))
-                    svg = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" + svg;
-                await File.WriteAllTextAsync(file.Path, svg);
-                SetStatus("✅ SVG文件导出成功");
-            }
-            else
-            {
-                var isJpg = format == "jpg";
-                var size = await _formula.PrepareExportAsync(latex, isJpg);
-                HiddenHost.Width = Math.Clamp(size.Width + 4, 16, 1800);
-                HiddenHost.Height = Math.Clamp(size.Height + 4, 16, 1100);
-                await Task.Delay(300);
-                var bytes = await _formula.CaptureAsync(isJpg);
-                if (bytes.Length == 0)
-                {
-                    SetStatus($"❌ 导出{format.ToUpperInvariant()}失败");
-                    return;
-                }
-                await File.WriteAllBytesAsync(file.Path, bytes);
-                SetStatus($"✅ {format.ToUpperInvariant()}文件导出成功");
-            }
-        }
-        catch (Exception ex)
-        {
-            Logger.Error("导出公式图片失败", ex);
-            SetStatus($"❌ 导出{format?.ToUpperInvariant()}失败");
-        }
     }
 
     // ---------- 数据管理 ----------

@@ -158,7 +158,7 @@ public sealed partial class SettingsPage : UserControl
     {
         AppIdBox.Text = "";
         AppSecretBox.Password = "";
-        _ = _host.SaveApiConfigAsync(new ApiConfig());
+        _ = _host.ClearApiConfigAsync();
     }
 
     private void SaveShortcutsButton_Click(object sender, RoutedEventArgs e)

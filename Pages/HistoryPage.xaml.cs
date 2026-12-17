@@ -1,14 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading.Tasks;
 using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using TexStudio.Models;
-using TexStudio.Services;
 
 namespace TexStudio.Pages;
 
@@ -16,7 +13,6 @@ public sealed partial class HistoryPage : UserControl
 {
     private const int PageSize = 5;
     private readonly MainWindow _host;
-    private readonly List<FormulaService> _services = new();
     private List<HistoryItem> _all = new();
     private int _page = 1;
 
@@ -39,7 +35,6 @@ public sealed partial class HistoryPage : UserControl
     private void Rebuild()
     {
         ItemsPanel.Children.Clear();
-        _services.Clear();
 
         CountText.Text = "共 " + _all.Count + " 条记录";
         EmptyPanel.Visibility = _all.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -90,15 +85,11 @@ public sealed partial class HistoryPage : UserControl
             Grid.SetRow(header, 0);
             grid.Children.Add(header);
 
-            var web = new WebView2
-            {
-                HorizontalAlignment = HorizontalAlignment.Stretch,
-                VerticalAlignment = VerticalAlignment.Stretch,
-                IsHitTestVisible = false,
-            };
+            var preview = new FormulaPreview { IsHitTestVisible = false };
+            preview.SetLatex(latex);
             var body = new Border
             {
-                Child = web,
+                Child = preview,
                 Background = new SolidColorBrush(Colors.Transparent),
                 Margin = new Thickness(0, 6, 0, 0),
             };
@@ -106,31 +97,9 @@ public sealed partial class HistoryPage : UserControl
             Grid.SetRow(body, 1);
             grid.Children.Add(body);
 
-            var svc = new FormulaService(web, App.WebRoot);
-            _services.Add(svc);
-            _ = RenderCardAsync(svc, web, latex);
-
             card.Child = grid;
             ItemsPanel.Children.Add(card);
         }
-    }
-
-    private static async Task RenderCardAsync(FormulaService service, WebView2 web, string latex)
-    {
-        try
-        {
-            if (!web.IsLoaded)
-            {
-                var tcs = new TaskCompletionSource<bool>();
-                void Handler(object sender, RoutedEventArgs e) => tcs.TrySetResult(true);
-                web.Loaded += Handler;
-                await Task.WhenAny(tcs.Task, Task.Delay(3000));
-                web.Loaded -= Handler;
-            }
-            await service.InitializeAsync();
-            await service.RenderPreviewAsync(latex);
-        }
-        catch { }
     }
 
     private void ClearAllButton_Click(object sender, RoutedEventArgs e)

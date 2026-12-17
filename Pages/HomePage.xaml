@@ -9,64 +9,87 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- 页面标题栏：应用图标 + 标题/副标题 + 操作按钮 -->
-        <Grid Grid.Row="0" Margin="0,0,0,14">
+        <!-- 页面标题栏 -->
+        <Grid Grid.Row="0" Margin="0,0,0,20">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <Image Width="46" Height="46" Source="ms-appx:///Assets/icon.png"
+            <Image Width="40" Height="40" Source="ms-appx:///Assets/icon.png"
                    Stretch="Uniform" VerticalAlignment="Center" />
             <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
                 <TextBlock Text="TexStudio OCR" FontSize="24" FontWeight="SemiBold"
                            Foreground="{ThemeResource PrimaryTextBrush}" />
-                <TextBlock Text="LaTeX 公式识别 · 本地桌面工具" FontSize="12" Margin="0,2,0,0"
+                <TextBlock Text="数学公式识别" FontSize="12" Margin="0,2,0,0"
                            Foreground="{ThemeResource SecondaryTextBrush}" />
-            </StackPanel>
-            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                <Button x:Name="UploadButton" Content="上传图片" Style="{StaticResource PrimaryButtonStyle}" Click="UploadButton_Click" />
-                <Button x:Name="CaptureButton" Content="截图识别" Style="{StaticResource SecondaryButtonStyle}" Click="CaptureButton_Click" />
-                <Button x:Name="CopyButton" Content="复制 LaTeX" Style="{StaticResource SecondaryButtonStyle}" Click="CopyButton_Click" />
-                <Button x:Name="ExportButton" Content="导出图片" Style="{StaticResource SecondaryButtonStyle}" Click="ExportButton_Click" />
             </StackPanel>
         </Grid>
 
-        <!-- 图片输入卡片 -->
-        <Border Grid.Row="1" Style="{StaticResource CardBorderStyle}" Padding="18,16" Margin="0,0,0,16">
-            <StackPanel Spacing="10">
-                <StackPanel Orientation="Horizontal" Spacing="10">
-                    <TextBlock Text="图片输入" Style="{StaticResource SectionTitleStyle}" VerticalAlignment="Center" />
-                    <Border Style="{StaticResource BadgeBorderStyle}">
-                        <TextBlock Text="支持 PNG / JPG / BMP / GIF / WebP · 最大 10MB" FontSize="11"
-                                   Foreground="{ThemeResource SecondaryTextBrush}" />
+        <!-- 图片输入 -->
+        <StackPanel Grid.Row="1" Spacing="10" Margin="0,0,0,24">
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="图片输入" Style="{StaticResource SectionTitleStyle}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="PNG / JPG / BMP / GIF / WebP · 最大 10MB" FontSize="12"
+                           Foreground="{ThemeResource SecondaryTextBrush}" HorizontalAlignment="Right"
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </Grid>
+            <Border Height="136" CornerRadius="12" Padding="14"
+                    Background="{ThemeResource CardBackgroundBrush}">
+                <Grid ColumnSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border>
+                        <Grid>
+                            <Image x:Name="ImagePreview" Stretch="Uniform" Margin="4"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <Grid x:Name="ImagePlaceholder" ColumnSpacing="12" Margin="12,0"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Width="48" Height="48" CornerRadius="12" Background="{ThemeResource AccentSoftBrush}">
+                                    <FontIcon Glyph="&#xE898;" FontSize="24" Foreground="{ThemeResource AccentBrush}"
+                                              HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center">
+                                    <TextBlock Text="暂无图片" FontSize="15" FontWeight="SemiBold"
+                                               Foreground="{ThemeResource PrimaryTextBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Text="上传图片或截图后将在这里显示" FontSize="12"
+                                               Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Grid>
+                            <ProgressRing x:Name="ImageProgressRing" IsActive="False" Visibility="Collapsed"
+                                          HorizontalAlignment="Center" VerticalAlignment="Center" Width="36" Height="36" />
+                        </Grid>
                     </Border>
-                </StackPanel>
-                <TextBlock Text="拖拽图片到窗口，或点击下方区域选择图片；也可使用快捷键上传。" FontSize="12"
-                           Foreground="{ThemeResource SecondaryTextBrush}" />
-                <Border x:Name="ImageBorder" Height="120" CornerRadius="8"
-                        Background="{ThemeResource PageBackgroundBrush}"
-                        BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1"
-                        Tapped="ImageBorder_Tapped">
-                    <Grid>
-                        <Image x:Name="ImagePreview" Stretch="Uniform" Margin="8"
-                               HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        <StackPanel x:Name="DropHint" Orientation="Horizontal" Spacing="12"
-                                    HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <FontIcon Glyph="&#xE722;" FontSize="28" Foreground="{ThemeResource SecondaryTextBrush}" />
-                            <StackPanel Spacing="2" VerticalAlignment="Center">
-                                <TextBlock Text="点击选择图片，或拖拽图片到此处" FontSize="14"
-                                           Foreground="{ThemeResource PrimaryTextBrush}" />
-                                <TextBlock Text="截图识别默认快捷键 Alt+A，上传图片默认 Alt+S" FontSize="12"
-                                           Foreground="{ThemeResource SecondaryTextBrush}" />
+                    <StackPanel Grid.Column="1" Width="132" Spacing="8" VerticalAlignment="Center">
+                        <Button x:Name="UploadButton" Style="{StaticResource PrimaryButtonStyle}" Width="132" Height="34"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                ToolTipService.ToolTip="默认快捷键 Alt+S" Click="UploadButton_Click">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xE8E5;" FontSize="16" />
+                                <TextBlock Text="上传图片" />
                             </StackPanel>
-                        </StackPanel>
-                        <ProgressRing x:Name="ImageProgressRing" IsActive="False" Visibility="Collapsed"
-                                      HorizontalAlignment="Center" VerticalAlignment="Center" Width="40" Height="40" />
-                    </Grid>
-                </Border>
-            </StackPanel>
-        </Border>
+                        </Button>
+                        <Button x:Name="CaptureButton" Style="{StaticResource SecondaryButtonStyle}" Width="132" Height="34"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                ToolTipService.ToolTip="默认快捷键 Alt+A" Click="CaptureButton_Click">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xE722;" FontSize="16" />
+                                <TextBlock Text="截图识别" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </StackPanel>
 
         <!-- 编辑器与预览 -->
         <Grid Grid.Row="2">
@@ -74,57 +97,78 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
-            <Grid Grid.Row="0" Margin="0,0,0,8">
-                <TextBlock Text="LaTeX 代码与公式预览" Style="{StaticResource SectionTitleStyle}" />
-                <TextBlock x:Name="RecognizingText" Text="正在识别中..." HorizontalAlignment="Right"
-                           VerticalAlignment="Center" Visibility="Collapsed"
-                           Style="{StaticResource SecondaryTextStyle}" />
+            <Grid Grid.Row="0" Margin="0,0,0,12" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="识别结果" Style="{StaticResource SectionTitleStyle}" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" Margin="0,0,14,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="RecognizingText" Text="正在识别中..." VerticalAlignment="Center"
+                               Visibility="Collapsed" Style="{StaticResource SecondaryTextStyle}" />
+                    <Button x:Name="CopyButton" Style="{StaticResource SecondaryButtonStyle}" Width="132" Height="34"
+                            HorizontalContentAlignment="Center" Click="CopyButton_Click">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <FontIcon Glyph="&#xE8C8;" FontSize="16" />
+                            <TextBlock Text="复制 LaTeX" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
             </Grid>
-            <Border Grid.Row="1" Style="{StaticResource CardBorderStyle}" Padding="0">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
+            <Grid Grid.Row="1" ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
 
-                    <Grid Grid.Column="0" Margin="16,14,16,14">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="*" />
-                        </Grid.RowDefinitions>
-                        <TextBlock Text="LaTeX 代码" FontSize="12" Margin="0,0,0,6"
-                                   Foreground="{ThemeResource SecondaryTextBrush}" />
-                        <TextBox x:Name="LatexBox" Grid.Row="1"
-                                 AcceptsReturn="True" TextWrapping="Wrap"
-                                 FontFamily="Consolas" FontSize="14"
-                                 BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1"
-                                 CornerRadius="6" Background="{ThemeResource CardBackgroundBrush}"
+                <Grid Grid.Column="0" RowSpacing="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="LaTeX 代码" FontSize="13" Margin="2,0,0,0"
+                               Foreground="{ThemeResource SecondaryTextBrush}" />
+                    <Border Grid.Row="1" CornerRadius="12" Background="{ThemeResource CardBackgroundBrush}">
+                        <TextBox x:Name="LatexBox"
+                                 AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top"
+                                 FontFamily="Consolas" FontSize="16" Padding="16,14"
+                                 BorderThickness="0" BorderBrush="Transparent" Background="Transparent" CornerRadius="12"
+                                 Foreground="{ThemeResource PrimaryTextBrush}"
                                  ScrollViewer.VerticalScrollBarVisibility="Auto"
-                                 TextChanged="LatexBox_TextChanged"
-                                 PlaceholderText="识别结果或手动输入的 LaTeX 代码将显示在这里" />
-                    </Grid>
-
-                    <Border Grid.Column="1" Width="1" Margin="0,14,0,14"
-                            Background="{ThemeResource DividerBrush}" />
-
-                    <Grid Grid.Column="2" Margin="16,14,16,14">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="*" />
-                        </Grid.RowDefinitions>
-                        <Grid Grid.Row="0">
-                            <TextBlock Text="公式预览" FontSize="12"
-                                       Foreground="{ThemeResource SecondaryTextBrush}" />
-                            <ProgressRing x:Name="PreviewProgress" IsActive="False" Visibility="Collapsed"
-                                          HorizontalAlignment="Right" Width="16" Height="16" />
-                        </Grid>
-                        <Grid Grid.Row="1" Margin="0,6,0,0">
-                            <WebView2 x:Name="PreviewWeb" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
-                        </Grid>
-                    </Grid>
+                                 TextChanged="LatexBox_TextChanged">
+                            <TextBox.Resources>
+                                <Thickness x:Key="TextControlBorderThemeThickness">0</Thickness>
+                                <Thickness x:Key="TextControlBorderThemeThicknessFocused">0</Thickness>
+                                <SolidColorBrush x:Key="TextControlBorderBrush" Color="Transparent" />
+                                <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="Transparent" />
+                                <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="Transparent" />
+                                <SolidColorBrush x:Key="TextControlBorderBrushDisabled" Color="Transparent" />
+                                <SolidColorBrush x:Key="TextControlBackground" Color="Transparent" />
+                                <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="Transparent" />
+                                <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="Transparent" />
+                                <SolidColorBrush x:Key="TextControlBackgroundDisabled" Color="Transparent" />
+                            </TextBox.Resources>
+                        </TextBox>
+                    </Border>
                 </Grid>
-            </Border>
+
+                <Grid Grid.Column="1" RowSpacing="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Grid>
+                        <TextBlock Text="公式预览" FontSize="13" Margin="2,0,0,0"
+                                   Foreground="{ThemeResource SecondaryTextBrush}" />
+                        <ProgressRing x:Name="PreviewProgress" IsActive="False" Visibility="Collapsed"
+                                      HorizontalAlignment="Right" Width="16" Height="16" />
+                    </Grid>
+                    <Border Grid.Row="1" CornerRadius="12" Padding="16"
+                            Background="{ThemeResource CardBackgroundBrush}">
+                        <Grid x:Name="PreviewHost" />
+                    </Border>
+                </Grid>
+            </Grid>
         </Grid>
     </Grid>
 </UserControl>

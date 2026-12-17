@@ -2,80 +2,18 @@
 <html>
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<style>
-  html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; }
-  #root { display: inline-block; padding: 4px; box-sizing: border-box; }
-  #root svg { max-width: 100%; height: auto; }
-  .error { color: #be123c; font-size: 14px; padding: 8px; white-space: pre-wrap; }
-  .hint { color: #888; font-size: 13px; }
-</style>
 <script>
 window.MathJax = {
   tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] },
-  svg: { fontCache: 'none' },
   options: { enableMenu: false }
 };
 window.__mathjaxState = 'loading';
-window.__currentLatex = '';
-window.__currentOpts = {};
-window.__render = function (latex, opts) {
-  window.__currentLatex = latex || '';
-  window.__currentOpts = opts || {};
-  var root = document.getElementById('root');
-  var o = window.__currentOpts;
-  document.body.style.background = o.background || 'transparent';
-  root.style.padding = (o.padding === undefined ? 4 : o.padding) + 'px';
-  if (!window.__currentLatex.trim()) {
-    root.innerHTML = '<span class="hint">输入 LaTeX 后在此预览</span>';
-    var r0 = root.getBoundingClientRect();
-    return { width: Math.ceil(r0.width), height: Math.ceil(r0.height) };
-  }
-  if (window.__mathjaxState === 'failed') {
-    root.innerHTML = '<div class="error">无法加载公式渲染引擎（MathJax）。离线环境请将 MathJax 放到 Assets/web/mathjax 目录。</div>';
-    var r1 = root.getBoundingClientRect();
-    return { width: Math.ceil(r1.width), height: Math.ceil(r1.height) };
-  }
-  if (window.__mathjaxState !== 'ready' || !window.MathJax || !window.MathJax.tex2svg) {
-    root.innerHTML = '<span class="hint">正在加载公式渲染引擎…</span>';
-    var r2 = root.getBoundingClientRect();
-    return { width: Math.ceil(r2.width), height: Math.ceil(r2.height) };
-  }
-  try {
-    var node = window.MathJax.tex2svg(window.__currentLatex, { display: o.display !== false });
-    root.innerHTML = '';
-    root.appendChild(node);
-    var svg = root.querySelector('svg');
-    if (svg) { svg.removeAttribute('style'); svg.style.display = 'block'; }
-    var r = root.getBoundingClientRect();
-    return { width: Math.ceil(r.width), height: Math.ceil(r.height) };
-  } catch (e) {
-    root.innerHTML = '';
-    var div = document.createElement('div');
-    div.className = 'error';
-    div.textContent = '无法渲染公式，请检查 LaTeX 代码';
-    root.appendChild(div);
-    var re = root.getBoundingClientRect();
-    return { width: Math.ceil(re.width), height: Math.ceil(re.height) };
-  }
-};
-window.setPreview = function (latex) {
-  window.__render(latex, { display: true, background: 'transparent' });
-};
-window.renderSvg = function (latex) {
-  var node = window.MathJax.tex2svg(latex, { display: true });
-  return node.outerHTML.replace(/ data-[\w-]+="[^"]*"/g, '');
-};
 window.renderMml = function (latex) {
   return window.MathJax.tex2mml(latex, { display: true });
-};
-window.prepareExport = function (latex, white) {
-  return window.__render(latex, { display: true, padding: 8, background: white ? '#ffffff' : 'transparent' });
 };
 </script>
 </head>
 <body>
-<div id="root"></div>
 <script>
 (function () {
   var local = './mathjax/tex-svg.js';
@@ -84,14 +22,11 @@ window.prepareExport = function (latex, white) {
     if (window.MathJax && window.MathJax.startup && window.MathJax.startup.promise) {
       window.MathJax.startup.promise.then(function () {
         window.__mathjaxState = 'ready';
-        window.__render(window.__currentLatex, window.__currentOpts);
       }).catch(function () {
         window.__mathjaxState = 'failed';
-        window.__render(window.__currentLatex, window.__currentOpts);
       });
     } else {
       window.__mathjaxState = 'ready';
-      window.__render(window.__currentLatex, window.__currentOpts);
     }
   }
   function load(src, onerror) {
@@ -105,7 +40,6 @@ window.prepareExport = function (latex, white) {
   load(local, function () {
     load(cdn, function () {
       window.__mathjaxState = 'failed';
-      window.__render(window.__currentLatex, window.__currentOpts);
     });
   });
 })();

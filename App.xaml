@@ -9,28 +9,24 @@
             </ResourceDictionary.MergedDictionaries>
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Light">
-                    <SolidColorBrush x:Key="PageBackgroundBrush" Color="#FBF7FA" />
-                    <SolidColorBrush x:Key="SidebarSelectedBrush" Color="#ECE9EF" />
+                    <SolidColorBrush x:Key="PageBackgroundBrush" Color="#F5F6F8" />
+                    <SolidColorBrush x:Key="SidebarSelectedBrush" Color="#E6EBF3" />
                     <SolidColorBrush x:Key="CardBackgroundBrush" Color="#FFFFFF" />
-                    <SolidColorBrush x:Key="CardBorderBrush" Color="#E7E2E8" />
-                    <SolidColorBrush x:Key="PrimaryTextBrush" Color="#1D1B20" />
-                    <SolidColorBrush x:Key="SecondaryTextBrush" Color="#6D6775" />
+                    <SolidColorBrush x:Key="PrimaryTextBrush" Color="#20242D" />
+                    <SolidColorBrush x:Key="SecondaryTextBrush" Color="#666F7C" />
                     <SolidColorBrush x:Key="AccentBrush" Color="#146CCB" />
                     <SolidColorBrush x:Key="AccentSoftBrush" Color="#E8F1FD" />
-                    <SolidColorBrush x:Key="BadgeBackgroundBrush" Color="#F1EEF3" />
-                    <SolidColorBrush x:Key="DividerBrush" Color="#EEEAF0" />
+                    <SolidColorBrush x:Key="BadgeBackgroundBrush" Color="#E9EDF2" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
-                    <SolidColorBrush x:Key="PageBackgroundBrush" Color="#17151C" />
-                    <SolidColorBrush x:Key="SidebarSelectedBrush" Color="#2B2833" />
-                    <SolidColorBrush x:Key="CardBackgroundBrush" Color="#211F27" />
-                    <SolidColorBrush x:Key="CardBorderBrush" Color="#38343F" />
-                    <SolidColorBrush x:Key="PrimaryTextBrush" Color="#F2EFF5" />
-                    <SolidColorBrush x:Key="SecondaryTextBrush" Color="#B4AEBC" />
+                    <SolidColorBrush x:Key="PageBackgroundBrush" Color="#181B21" />
+                    <SolidColorBrush x:Key="SidebarSelectedBrush" Color="#2A3442" />
+                    <SolidColorBrush x:Key="CardBackgroundBrush" Color="#22262E" />
+                    <SolidColorBrush x:Key="PrimaryTextBrush" Color="#F1F3F6" />
+                    <SolidColorBrush x:Key="SecondaryTextBrush" Color="#A9B1BF" />
                     <SolidColorBrush x:Key="AccentBrush" Color="#4D9BFF" />
                     <SolidColorBrush x:Key="AccentSoftBrush" Color="#263D5D" />
-                    <SolidColorBrush x:Key="BadgeBackgroundBrush" Color="#2E2B36" />
-                    <SolidColorBrush x:Key="DividerBrush" Color="#34303C" />
+                    <SolidColorBrush x:Key="BadgeBackgroundBrush" Color="#2C323D" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
 
@@ -46,9 +42,8 @@
                 <Setter Property="Padding" Value="14,7" />
                 <Setter Property="MinHeight" Value="34" />
                 <Setter Property="FontSize" Value="13" />
-                <Setter Property="Background" Value="{ThemeResource CardBackgroundBrush}" />
-                <Setter Property="BorderBrush" Value="{ThemeResource CardBorderBrush}" />
-                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="Background" Value="{ThemeResource BadgeBackgroundBrush}" />
+                <Setter Property="BorderThickness" Value="0" />
                 <Setter Property="Foreground" Value="{ThemeResource PrimaryTextBrush}" />
             </Style>
 
@@ -66,16 +61,8 @@
 
             <Style x:Key="CardBorderStyle" TargetType="Border">
                 <Setter Property="Background" Value="{ThemeResource CardBackgroundBrush}" />
-                <Setter Property="BorderBrush" Value="{ThemeResource CardBorderBrush}" />
-                <Setter Property="BorderThickness" Value="1" />
-                <Setter Property="CornerRadius" Value="10" />
-            </Style>
-
-            <Style x:Key="BadgeBorderStyle" TargetType="Border">
-                <Setter Property="Background" Value="{ThemeResource BadgeBackgroundBrush}" />
-                <Setter Property="CornerRadius" Value="10" />
-                <Setter Property="Padding" Value="8,2" />
-                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="CornerRadius" Value="12" />
             </Style>
 
             <Style x:Key="SecondaryTextStyle" TargetType="TextBlock">
