@@ -1,7 +1,5 @@
 # TexStudio OCR
 
-<img src="Assets/icon.png" alt="TexStudio OCR" width="64" />
-
 TexStudio OCR 是一款面向 Windows 的数学公式识别工具。通过截图或上传图片调用 SimpleTex OCR，将公式转换为可编辑的 LaTeX 代码，并在本地实时预览，适用于论文写作、数学笔记和公式录入。
 
 [下载安装包](https://github.com/Louaq/TexStudio/releases/latest) · [问题反馈](https://github.com/Louaq/TexStudio/issues) · [SimpleTex](https://simpletex.cn/)
